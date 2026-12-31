@@ -1988,26 +1988,52 @@ reality_sni_candidates() {
 }
 
 select_reality_sni_preset() {
-    local preset_destination="$1" preset_choice preset_index
-    local -a preset_hosts=(www.cesnet.cz www.apache.org www.surf.nl www.php.net www.nic.cz)
+    local preset_destination="$1" preset_choice preset_index host ms tmpdir
+    local -a preset_hosts=(www.microsoft.com www.apple.com www.amazon.com www.cloudflare.com github.com www.mozilla.org www.wikipedia.org www.cesnet.cz www.apache.org www.surf.nl www.php.net www.nic.cz)
+    local -a ranked_hosts=() ranked_ms=()
     if [ "$NON_INTERACTIVE" = 1 ]; then
         printf '[提示] 使用第一个预设 SNI：%s（未经本机测速，请验证实际连接）。\n' "${preset_hosts[0]}" >&2
         printf -v "$preset_destination" '%s' "${preset_hosts[0]}"
         return 0
     fi
-    printf '\n请选择预设 SNI（无需测速；这些预设未经本机检测，请验证实际连接）：\n' >&2
-    for preset_index in "${!preset_hosts[@]}"; do
-        printf ' %s) %s\n' "$((preset_index+1))" "${preset_hosts[preset_index]}" >&2
+    printf '\n正在自动测速官网 SNI（TCP+TLS 握手耗时，越小越好）...\n' >&2
+    tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/onebox-sni-ping.XXXXXX") || tmpdir=""
+    if [ -n "$tmpdir" ] && command -v curl >/dev/null 2>&1; then
+        for preset_index in "${!preset_hosts[@]}"; do
+            host="${preset_hosts[$preset_index]}"
+            ( t=$(curl -o /dev/null -s --connect-timeout 3 -m 5 -w '%{time_appconnect}' "https://$host/" 2>/dev/null) \
+                && awk -v t="$t" 'BEGIN { if (t > 0) printf "%d", t * 1000; else print 99999 }' > "$tmpdir/$preset_index" \
+                || printf '99999' > "$tmpdir/$preset_index" ) &
+        done
+        wait
+        while read -r ms preset_index; do
+            ranked_hosts+=("${preset_hosts[$preset_index]}")
+            ranked_ms+=("$ms")
+        done < <(for preset_index in "${!preset_hosts[@]}"; do
+                     printf '%s %s\n' "$(cat "$tmpdir/$preset_index" 2>/dev/null || echo 99999)" "$preset_index"
+                 done | sort -n)
+        rm -rf "$tmpdir"
+    else
+        ranked_hosts=("${preset_hosts[@]}")
+        for preset_index in "${!preset_hosts[@]}"; do ranked_ms+=(99999); done
+    fi
+    printf '请选择 SNI（已按测速排序，默认选最快的）：\n' >&2
+    for preset_index in "${!ranked_hosts[@]}"; do
+        if [ "${ranked_ms[$preset_index]}" -ge 99999 ]; then
+            printf ' %s) %s（测速超时）\n' "$((preset_index+1))" "${ranked_hosts[$preset_index]}" >&2
+        else
+            printf ' %s) %s（%s ms）\n' "$((preset_index+1))" "${ranked_hosts[$preset_index]}" "${ranked_ms[$preset_index]}" >&2
+        fi
     done
     printf ' 0) 取消\n' >&2
     while true; do
         ask '请选择编号 [默认: 1]: ' preset_choice || return 1
-        case "${preset_choice:-1}" in
-            [1-5])
-                printf -v "$preset_destination" '%s' "${preset_hosts[${preset_choice:-1}-1]}"
-                return 0 ;;
-            0) return 130 ;;
-        esac
+        preset_choice="${preset_choice:-1}"
+        if [ "$preset_choice" = 0 ]; then return 130; fi
+        if [[ "$preset_choice" =~ ^[1-9][0-9]?$ ]] && [ "$preset_choice" -le "${#ranked_hosts[@]}" ]; then
+            printf -v "$preset_destination" '%s' "${ranked_hosts[preset_choice-1]}"
+            return 0
+        fi
         printf '[提示] 请输入菜单中的编号。\n' >&2
     done
 }
