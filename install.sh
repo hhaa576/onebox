@@ -692,6 +692,7 @@ fetch_script() {
     SB_OWNED_TEMP_FILES+=("$t")
     if copy_or_fetch_script "$installer" "$t" && valid_script_file "$t"; then
         if chmod 755 "$t" && mv -f "$t" /usr/local/bin/onebox; then
+            ln -sf onebox /usr/local/bin/sb 2>/dev/null || :
             return 0
         fi
         rm -f "$t"
@@ -5944,7 +5945,7 @@ uninstall_all() {
             echo '[错误] cloudflared 无法确认可安全删除，卸载暂停并保留程序目录。' >&2
             return 1
         fi
-        rm -rf /usr/local/lib/onebox /usr/local/bin/onebox /etc/onebox /var/log/onebox || return 1
+        rm -rf /usr/local/lib/onebox /usr/local/bin/onebox /usr/local/bin/sb /etc/onebox /var/log/onebox || return 1
         if [ ! -d "$BBR_STATE_DIR" ]; then rm -rf /var/lib/onebox || return 1
         else printf '[提示] 按要求保留 BBR 及其恢复记录：%s\n' "$BBR_STATE_DIR"; fi
         # Keep the lock inode shared by concurrent callers through uninstall.
