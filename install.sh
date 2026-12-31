@@ -1989,7 +1989,7 @@ reality_sni_candidates() {
 
 select_reality_sni_preset() {
     local preset_destination="$1" preset_choice preset_index host ms tmpdir
-    local -a preset_hosts=(www.microsoft.com www.apple.com www.amazon.com www.cloudflare.com github.com www.mozilla.org www.wikipedia.org www.cesnet.cz www.apache.org www.surf.nl www.php.net www.nic.cz www.mit.edu www.ox.ac.uk www.ethz.ch www.kth.se www.uu.nl www.nasa.gov www.un.org addons.mozilla.org)
+    local -a preset_hosts=(www.microsoft.com www.apple.com www.amazon.com www.cloudflare.com github.com www.mozilla.org www.wikipedia.org www.cesnet.cz www.apache.org www.surf.nl www.php.net www.nic.cz)
     local -a ranked_hosts=() ranked_ms=()
     if [ "$NON_INTERACTIVE" = 1 ]; then
         printf '[提示] 使用第一个预设 SNI：%s（未经本机测速，请验证实际连接）。\n' "${preset_hosts[0]}" >&2
