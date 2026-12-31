@@ -1990,7 +1990,7 @@ reality_sni_candidates() {
 
 select_reality_sni_preset() {
     local preset_destination="$1" preset_choice preset_index host ms tmpdir
-    local -a preset_hosts=(www.microsoft.com www.apple.com www.amazon.com www.cloudflare.com github.com www.mozilla.org www.wikipedia.org www.cesnet.cz www.apache.org www.surf.nl www.php.net www.nic.cz)
+    local -a preset_hosts=(www.microsoft.com www.apple.com www.amazon.com www.cloudflare.com github.com www.mozilla.org www.wikipedia.org www.amd.com www.cesnet.cz www.apache.org www.surf.nl www.php.net www.nic.cz)
     local -a ranked_hosts=() ranked_ms=()
     if [ "$NON_INTERACTIVE" = 1 ]; then
         printf '[提示] 使用第一个预设 SNI：%s（未经本机测速，请验证实际连接）。\n' "${preset_hosts[0]}" >&2
@@ -2470,7 +2470,7 @@ run_reality_sni_selection() {
     mapfile -t candidates <<< "$result"
     # Always include well-known official sites in the scan so they get pinged and ranked too.
     local official_host existing_host already
-    for official_host in www.microsoft.com www.apple.com www.amazon.com www.cloudflare.com github.com www.mozilla.org www.wikipedia.org; do
+    for official_host in www.microsoft.com www.apple.com www.amazon.com www.cloudflare.com github.com www.mozilla.org www.wikipedia.org www.amd.com; do
         already=0
         for existing_host in "${candidates[@]}"; do
             [ "$existing_host" = "$official_host" ] && { already=1; break; }
