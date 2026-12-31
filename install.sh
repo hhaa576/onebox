@@ -25,7 +25,7 @@ if [ "$bootstrap_needs_bash" = 1 ]; then
         done
         bootstrap_temp=1
         trap 'rm -f "$bootstrap_script"' 0
-        bootstrap_url='https://raw.githubusercontent.com/liuarui/onebox/main/install.sh'
+        bootstrap_url='https://raw.githubusercontent.com/hhaa576/onebox/main/install.sh'
         bootstrap_wget() {
             set -- -T 15 -q -O "$bootstrap_script" "$bootstrap_url"
             # BusyBox wget has no retry option and does not use GNU's retry loop.
@@ -648,7 +648,7 @@ copy_or_fetch_script() {
     if [ -n "$installer" ] && [[ "$installer" != /dev/* ]] && [ -f "$installer" ]; then
         cp -- "$installer" "$target"
     else
-        fetch_url "https://raw.githubusercontent.com/liuarui/onebox/main/install.sh" "$target"
+        fetch_url "https://raw.githubusercontent.com/hhaa576/onebox/main/install.sh" "$target"
     fi
 }
 valid_script_file() {
