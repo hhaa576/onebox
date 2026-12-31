@@ -2436,9 +2436,9 @@ run_reality_sni_selection() {
         reality_sni_allowed_host "$CLI_SNI" || return 1
         printf '%s\n' "$CLI_SNI"; return 0
     fi
-    if [ "$NON_INTERACTIVE" = 0 ]; then
-        configure_reality_sni_scan; scan_rc=$?
-        [ "$scan_rc" = 0 ] || return "$scan_rc"
+    if [ "$NON_INTERACTIVE" = 0 ] && [ -z "$sni_hosts" ] && [ "${CLI_SNI_REGION_EXPLICIT:-0}" != 1 ]; then
+        # No range menu: scan everything (all regions/categories + official sites) in one pass.
+        sni_region=all; sni_categories=all; sni_hosts=""
     elif [ "${CLI_SNI_REGION_EXPLICIT:-0}" != 1 ] && [ -z "$sni_hosts" ]; then
         sni_region=auto
     fi
@@ -2467,6 +2467,15 @@ run_reality_sni_selection() {
     result=$(reality_sni_candidates "$sni_region" "$sni_categories" "$sni_hosts") || return 1
     [ -n "$result" ] || { printf '[错误] 所选地区与分类没有候选，请调整筛选条件。\n' >&2; return 1; }
     mapfile -t candidates <<< "$result"
+    # Always include well-known official sites in the scan so they get pinged and ranked too.
+    local official_host existing_host already
+    for official_host in www.microsoft.com www.apple.com www.amazon.com www.cloudflare.com github.com www.mozilla.org www.wikipedia.org; do
+        already=0
+        for existing_host in "${candidates[@]}"; do
+            [ "$existing_host" = "$official_host" ] && { already=1; break; }
+        done
+        [ "$already" = 1 ] || candidates+=("$official_host")
+    done
     while read -r category candidate_region host; do
         [ -n "$host" ] && sni_host_regions["$host"]="$candidate_region"
     done < <(reality_sni_catalog)
